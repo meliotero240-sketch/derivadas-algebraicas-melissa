@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Derivadas</title>
+
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@latest/nerdamer.core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@latest/Algebra.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/nerdamer@latest/Calculus.js"></script>
+
+<style>
+body{
+    font-family: Arial;
+    max-width: 850px;
+    margin: 30px auto;
+    padding: 20px;
+}
+input,button{
+    width:100%;
+    padding:10px;
+    font-size:16px;
+    margin-top:10px;
+}
+#out{
+    margin-top:20px;
+    background:#f4f4f4;
+    padding:15px;
+    border-radius:10px;
+}
+.step{
+    margin-bottom:8px;
+}
+</style>
+</head>
+<body>
+
+<h2>Derivadas paso a paso (modo estricto)</h2>
+
+<input id="f" placeholder="Ej: x^3*sin(x)+4x^2">
+<button onclick="resolver()">Derivar</button>
+
+<div id="out"></div>
+
+<script>
+function derivePolynomial(term) {
+    let match = term.match(/^([+-]?\d*)x(?:\^(\d+))?$/);
+    if (!match) return null;
+    let coef = match[1];
+    let exp = match[2];
+
+    coef = (coef === "" || coef === "+") ? 1 : (coef === "-") ? -1 : parseFloat(coef);
+    exp = exp ? parseInt(exp) : 1;
+
+    let newCoef = coef * exp;
+    let newExp = exp - 1;
+    let derivative = newExp === 0 ? `${newCoef}` : `${newCoef}x^${newExp}`;
+
+    return { term, coef, exp, derivative, newExp };
+}
+
+function deriveTrig(term) {
+    let match = term.match(/^([+-]?\d*)\*?(sin\(x\)|cos\(x\))$/);
+    if (!match) return null;
+    let coef = match[1];
+    let func = match[2];
+
+    coef = (coef === "" || coef === "+") ? 1 : (coef === "-") ? -1 : parseFloat(coef);
+    let baseDeriv = func === "sin(x)" ? "cos(x)" : "-sin(x)";
+    let derivative = coef === 1 ? baseDeriv : coef === -1 ? (baseDeriv.startsWith("-") ? baseDeriv.slice(1) : `-${baseDeriv}`) : `${coef}${baseDeriv}`;
+
+    return { term, coef, func, derivative };
+}
+
+function resolver(){
+    let f = document.getElementById("f").value.trim();
+
+    let steps = [];
+    let result = nerdamer.diff(f,'x').toString();
+
+    steps.push(`<div class="step">f(x) = ${f}</div>`);
+
+    // paso 1: separación conceptual
+    steps.push(`<div class="step">Se separa la expresión en sumas/restas</div>`);
+
+    let terms = f.replace(/-/g,"+-").split("+").filter(t=>t);
+
+    terms.forEach(rawTerm=>{
+        let t = rawTerm.trim();
+
+        let poly = derivePolynomial(t);
+        if(poly){
+            steps.push(`<div class="step">d/dx(${t}) → (${poly.coef})·(${poly.exp})x^(${poly.newExp}) → ${poly.derivative}</div>`);
+            return;
+        }
+
+        let trig = deriveTrig(t);
+        if(trig){
+            let coefText = trig.coef === 1 ? "" : trig.coef === -1 ? "-" : `${trig.coef}·`;
+            steps.push(`<div class="step">d/dx(${t}) → ${coefText}${trig.func} → ${trig.derivative}</div>`);
+            return;
+        }
+
+        steps.push(`<div class="step">d/dx(${t}) → derivada de constante = 0</div>`);
+    });
+
+    steps.push(`<hr>`);
+    steps.push(`<div class="step"><b>Resultado final:</b> ${result}</div>`);
+
+    document.getElementById("out").innerHTML = steps.join("");
+}
+</script>
+
+</body>
+</html>
